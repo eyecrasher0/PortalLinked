@@ -8,10 +8,11 @@ The resulting queue contains **40** exact Minecraft releases.
 The complete queue and upstream platform availability are recorded in
 [`tools/backport-targets.json`](tools/backport-targets.json). Availability means
 an official SDK or server exists; `planned` entries are not supported builds of
-PortalLinked. PortalLinked **1.2.0** publishes the backports and a corrected
-**Bukkit 26.3** plugin. The unchanged Fabric, NeoForge and Forge builds for 26.3
-remain available as **1.1.0**. Published files and tags are retained.
-All 126 new runtime artifacts completed local native verification across
+PortalLinked. PortalLinked **1.3.0** is the current release for **26.3**, **26.4**
+and **26.4.1** on every platform available for them; Folia has no 26.4 server yet.
+Older Minecraft targets remain at **1.2.0**, which remembers only the latest
+portal pair. Published files and tags are retained.
+All 126 runtime artifacts of 1.2.0 completed local native verification across
 202 exact server configurations, including real player saves and process
 restarts. GitHub CI runs separately; publication does not imply a completed CI
 verdict. The queue distinguishes upstream availability from released adapters.
