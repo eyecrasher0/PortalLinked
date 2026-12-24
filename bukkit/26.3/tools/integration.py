@@ -70,7 +70,7 @@ def prepare_engine(java, engine, cache):
                 builder.mkdir(exist_ok=True)
                 buildtools = cache / "BuildTools.jar"
                 download(definition["buildtools_url"], buildtools, definition["buildtools_sha256"])
-                run_logged([java, "-Xmx2G", "-jar", str(buildtools), "--rev", "26.3", "--compile", "SPIGOT",
+                run_logged([java, "-Xmx2G", "-jar", str(buildtools), "--rev", definition["revision"], "--compile", "SPIGOT",
                             "--remapped", "--nogui", "--final-name", "spigot.jar", "--output-dir", str(cache)],
                            builder, cache / "buildtools.log", timeout=900)
             for name, expected in definition["refs"].items():
@@ -98,7 +98,7 @@ def prepare_engine(java, engine, cache):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", choices=SERVERS, default="paper")
-    parser.add_argument("--scenario", choices=["pending-contact", "blocked-return", "teleport-lock", "source-exit", "departure-contact", "swept-contact"])
+    parser.add_argument("--scenario", choices=["pending-contact", "blocked-return", "teleport-lock", "source-exit", "departure-contact", "swept-contact", "nether-hub"])
     parser.add_argument("--accept-eula", action="store_true",
                         help="accept https://www.minecraft.net/eula for disposable test servers")
     parser.add_argument("--cache", type=Path, default=MODULE / "build/integration-cache")
@@ -125,7 +125,7 @@ def main():
     run_logged([str(javac), "--release", "25", "-cp", os.pathsep.join(map(str, classpath)),
                 "-d", str(classes), str(MODULE / f"tools/{fixture}.java")],
                MODULE, work / "fixture-compile.log", timeout=90)
-    jar = MODULE / "build/libs/portallinked-bukkit-1.2.0+26.3.jar"
+    jar = MODULE / "build/libs/portallinked-bukkit-1.3.0+26.3.jar"
     if not jar.is_file():
         raise RuntimeError("Build first: ./gradlew build")
     digest = hashlib.sha256(jar.read_bytes()).hexdigest()

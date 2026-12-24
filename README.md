@@ -8,7 +8,7 @@
 
 ![PortalLinked](branding/icon.png)
 
-PortalLinked remembers each player's Nether portal pair. Return through the same portal to reach the base you left, while new routes keep normal Minecraft portal search, generation and 1:8 scaling.
+PortalLinked remembers each player's recent Nether portal pairs (up to 16 since 1.3.0). Return through the same portal to reach the base you left, while new routes keep normal Minecraft portal search, generation and 1:8 scaling.
 
 Players sharing a Nether portal can return to their own bases. Destroyed, extinguished, resized, blocked or excluded remembered exits use normal native routing. End portals, mobs and items retain their usual behavior.
 
@@ -51,7 +51,7 @@ Keep all three settings with the types shown. `enabled: false` preserves saved p
 
 - `/portallinked reload` applies a valid configuration.
 - `/portallinked status` shows active settings.
-- `/portallinked forget [online-player]` clears that player's remembered pair; omit the name for yourself.
+- `/portallinked forget [online-player]` clears that player's remembered pairs; omit the name for yourself.
 
 Bukkit commands require `portallinked.admin`, granted to operators by default. Mod commands require operator level 2. Invalid reloads retain the previous active settings and saved pairs. Invalid startup configuration keeps linking disabled until a valid reload.
 

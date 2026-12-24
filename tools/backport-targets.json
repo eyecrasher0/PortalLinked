@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "checked_on": "2026-11-13",
+  "checked_on": "2026-12-24",
   "scope": "Exact stable Java releases. Availability is upstream SDK availability, not a claim of completed PortalLinked compatibility.",
   "unresolved_requests": [],
   "sources": {
@@ -1657,7 +1657,7 @@
           "refs": {
             "BuildData": "39e62795554dcf6b62e922bc061705b3dc228f88",
             "Bukkit": "29025a7ed5789807e11158a2263316b13ed50c3b",
-            "CraftBukkit": "e89124d3e8e9585e75ceb7f9a4daba133788e5bd",
+            "CraftBukkit": "ffc5805ed21237ae9a9f55abadf14624270a3d4b",
             "Spigot": "bed90fca391bc35f0dbbcdc7ce5d7bb28e533681"
           }
         },
@@ -1675,6 +1675,92 @@
           "sdk": "26.3.0.103",
           "artifact": "net.neoforged:neoforge",
           "state": "released"
+        }
+      }
+    },
+    {
+      "minecraft": "26.4",
+      "java": 25,
+      "platforms": {
+        "paper": {
+          "available": true,
+          "state": "released"
+        },
+        "purpur": {
+          "available": true,
+          "state": "released"
+        },
+        "folia": {
+          "available": false,
+          "reason": "No upstream build for this exact Minecraft release."
+        },
+        "spigot": {
+          "available": true,
+          "state": "released",
+          "refs": {
+            "BuildData": "08dde47dd893a67a1fda1e4c0b5d647b2542cdf0",
+            "Bukkit": "b4173e85771275c1997ff077596d19e5738c0747",
+            "CraftBukkit": "c0953e42ae54c6e2be1210b8a6a4feb302e7cbd6",
+            "Spigot": "5a3158f2a859f37698d8f083d36752e81de24bd9"
+          }
+        },
+        "fabric": {
+          "available": true,
+          "state": "released"
+        },
+        "forge": {
+          "available": true,
+          "state": "released",
+          "sdk": "26.4-67.0.8"
+        },
+        "neoforge": {
+          "available": true,
+          "state": "released",
+          "sdk": "26.4.0.34-beta",
+          "artifact": "net.neoforged:neoforge"
+        }
+      }
+    },
+    {
+      "minecraft": "26.4.1",
+      "java": 25,
+      "platforms": {
+        "paper": {
+          "available": true,
+          "state": "released"
+        },
+        "purpur": {
+          "available": true,
+          "state": "released"
+        },
+        "folia": {
+          "available": false,
+          "reason": "No upstream build for this exact Minecraft release."
+        },
+        "spigot": {
+          "available": true,
+          "state": "released",
+          "refs": {
+            "BuildData": "adc604b920c24b9412cc357c3b54c1f8dbd80a79",
+            "Bukkit": "c5e0cdf04497d41ff26a6fb403e2d64719079841",
+            "CraftBukkit": "9fdcfe81c89dd7bf91f2d8bd69a95eaae6c919ea",
+            "Spigot": "1e5f11647b8f2905c91f3b409c811704c262254e"
+          }
+        },
+        "fabric": {
+          "available": true,
+          "state": "released"
+        },
+        "forge": {
+          "available": true,
+          "state": "released",
+          "sdk": "26.4.1-68.0.2"
+        },
+        "neoforge": {
+          "available": true,
+          "state": "released",
+          "sdk": "26.4.1.5-beta",
+          "artifact": "net.neoforged:neoforge"
         }
       }
     }

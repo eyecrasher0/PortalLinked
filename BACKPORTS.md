@@ -1,9 +1,9 @@
 # Backport targets
 
 The requested scope is **1.7.10**, **1.8.9**, **1.12.2**, and every stable Java release from
-**1.16.5 through 26.3**, including intermediate patch releases. These are exact
+**1.16.5 through 26.4.1**, including intermediate patch releases. These are exact
 Minecraft targets, not broad compatibility ranges. The owner clarified the original `1.7.0` request as **1.7.10**.
-The resulting queue contains **38** exact Minecraft releases.
+The resulting queue contains **40** exact Minecraft releases.
 
 The complete queue and upstream platform availability are recorded in
 [`tools/backport-targets.json`](tools/backport-targets.json). Availability means

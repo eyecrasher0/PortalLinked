@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 — Minecraft 26.4 and 26.4.1
+
+- Adds Minecraft 26.4 and 26.4.1 builds for Paper, Spigot, Purpur, Fabric,
+  NeoForge and Forge, plus updated 26.3 builds including Folia. Folia has no
+  26.4 server yet.
+- Fixes a lost way home in Nether hubs. Only the latest crossing was remembered,
+  so using any other portal in between could send the player to a neighbor's
+  base. Each player now keeps their 16 most recent portal pairs.
+- Links saved by earlier releases on the same platform still load.
+- `/portallinked forget` clears all remembered pairs of the selected player.
+- Adds tab completion for the plugin command, and reports a failed mod
+  configuration reload as a command error.
+
 ## 1.2.0 — Backports — 2026-11-16
 
 - Adds exact-version server builds for 1.7.10, 1.8.9, 1.12.2 and every stable
