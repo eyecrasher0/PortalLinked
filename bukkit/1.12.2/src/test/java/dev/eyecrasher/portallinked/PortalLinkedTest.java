@@ -5,6 +5,7 @@ package dev.eyecrasher.portallinked;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 import dev.eyecrasher.portallinked.PortalRef.Axis;
@@ -61,6 +62,35 @@ class PortalLinkedTest {
         PortalLinked newJourney = new PortalLinked(newDeparture, newArrival);
         assertEquals(newDeparture, newJourney.returnPortal(newArrival, NETHER).orElseThrow());
         assertTrue(newJourney.returnPortal(SHARED, OVERWORLD).isEmpty());
+    }
+
+    private static PortalRef nether(int x) { return new PortalRef(NETHER, x, 64, 0, Axis.X, 2, 3); }
+
+    @Test void hubKeepsEveryReturnAndReplacesTheSameArrival() {
+        PortalLinked home = new PortalLinked(HOME, SHARED), farm = new PortalLinked(nether(50), new PortalRef(OVERWORLD, 400, 64, 0, Axis.X, 2, 3));
+        List<PortalLinked> links = PortalLinked.remember(farm, List.of(home));
+        assertEquals(List.of(farm, home), links);
+        PortalRef neighbor = new PortalRef(OVERWORLD, -800, 64, -17, Axis.X, 2, 3);
+        PortalLinked moved = new PortalLinked(neighbor, SHARED);
+        assertEquals(List.of(moved, farm), PortalLinked.remember(moved, links));
+    }
+
+    @Test void oldestCrossingsAreDroppedAtTheLimit() {
+        List<PortalLinked> links = List.of();
+        for (int x = 0; x < PortalLinked.LIMIT + 5; x++) links = PortalLinked.remember(new PortalLinked(HOME, nether(x * 10)), links);
+        assertEquals(PortalLinked.LIMIT, links.size());
+        assertEquals(nether((PortalLinked.LIMIT + 4) * 10), links.get(0).arrival());
+        assertEquals(nether(50), links.get(links.size() - 1).arrival());
+        assertEquals(links, LinkCodec.decodeAll(LinkCodec.encodeAll(links)));
+    }
+
+    @Test void damagedOlderCrossingsAreSkipped() {
+        PortalLinked home = new PortalLinked(HOME, SHARED), other = new PortalLinked(HOME, nether(50));
+        byte[] bytes = LinkCodec.encodeAll(List.of(home, other));
+        bytes[0] = 127;
+        assertEquals(List.of(other), LinkCodec.decodeAll(bytes));
+        assertTrue(LinkCodec.decodeAll(null).isEmpty());
+        assertTrue(LinkCodec.decodeAll(Arrays.copyOf(bytes, bytes.length - 1)).isEmpty());
     }
 
     static Stream<PortalLinked> roundTrips() {

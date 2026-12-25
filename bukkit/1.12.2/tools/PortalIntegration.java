@@ -78,7 +78,33 @@ public final class PortalIntegration extends JavaPlugin implements Listener {
         } catch(IOException ex) { throw new AssertionError(ex); }
         Bukkit.shutdown();
     }
+    private void netherHub() throws Exception {
+        String older="portallinked:older_crossings:";
+        frame(overworld,400032,64,0,true,4,5);frame(overworld,400000,64,0,true,2,3);frame(overworld,400800,64,0,true,2,3);
+        frame(nether,50000,64,0,true,4,5);frame(nether,50100,64,0,true,2,3);
+        Bot control=bot("HubControl",UUID.randomUUID(),nether,50000.5,64,.5);travel(control);
+        check(control.dimension==0 && control.locX<400010,"hub control without a journey reaches the neighbor");
+        Bot player=bot("HubProbe",UUID.randomUUID(),overworld,400032.5,64,.5);travel(player);
+        player.setPositionRotation(50100.5,64,.5,0,0);travel(player);
+        check(player.dimension==0 && player.locX>400790,"hub trip reaches the farm");
+        travel(player);check(player.dimension==-1 && player.locX>50090,"farm returns to its own hub portal");
+        check(player.getScoreboardTags().stream().filter(tag->tag.startsWith(older)).count()==1,"older crossings use one owned tag");
+        NBTTagCompound save=new NBTTagCompound();player.save(save);
+        Bot loaded=bot("HubLoaded",UUID.randomUUID(),nether,50100.5,64,.5);loaded.f(save);
+        check(loaded.getScoreboardTags().equals(player.getScoreboardTags()),"older crossings survive player NBT");
+        player.setPositionRotation(50000.5,64,.5,0,0);travel(player);
+        check(player.dimension==0 && player.locX>400030 && player.locX<400040,"home is still remembered after another hub trip");
+        org.bukkit.command.PluginCommand admin=subject.getCommand("portallinked");
+        check(subject.onTabComplete(player.getBukkitEntity(),admin,"portallinked",new String[]{"r"}).isEmpty(),"ordinary player gets no admin completions");
+        player.getBukkitEntity().setOp(true);
+        check(subject.onTabComplete(player.getBukkitEntity(),admin,"portallinked",new String[]{"r"}).equals(Arrays.asList("reload"))
+                && subject.onTabComplete(player.getBukkitEntity(),admin,"portallinked",new String[]{"forget","hubp"}).equals(Arrays.asList("HubProbe")),
+                "admin completions offer actions and online players");
+        command(player,"forget");player.getBukkitEntity().setOp(false);
+        check(player.getScoreboardTags().isEmpty(),"forget clears every remembered crossing");
+    }
     private void mechanics() throws Exception {
+        netherHub();
         frame(overworld,832,64,0,true,4,5);frame(overworld,800,64,0,true,2,3);
         frame(overworld,864,64,0,true,3,4);frame(nether,100,64,0,false,5,6);
         Bot control=bot("VanillaControl",UUID.randomUUID(),nether,100.5,64,.5);

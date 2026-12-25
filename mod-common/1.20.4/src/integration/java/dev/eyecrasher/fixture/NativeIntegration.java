@@ -83,7 +83,52 @@ public final class NativeIntegration {
         server.halt(false);
     }
 
+    private void netherHub() throws Exception {
+        frame(overworld, 400032, 64, 0, Direction.Axis.X, 4, 5);
+        frame(overworld, 400000, 64, 0, Direction.Axis.X, 2, 3);
+        frame(overworld, 400800, 64, 0, Direction.Axis.X, 2, 3);
+        frame(nether, 50000, 64, 0, Direction.Axis.X, 4, 5);
+        frame(nether, 50100, 64, 0, Direction.Axis.X, 2, 3);
+        ServerPlayer control = bot("HubControl", UUID.randomUUID(), nether, 50000.5, 64, 0.5);
+        travel(control);
+        check(control.getX() >= 400000 && control.getX() < 400003, "hub control without a journey reaches the neighbor");
+        ServerPlayer player = bot("HubProbe", UUID.randomUUID(), overworld, 400032.5, 64, 0.5);
+        travel(player);
+        relocate(player, nether, 50100.5, 64, 0.5);
+        travel(player);
+        check(player.level() == overworld && player.getX() >= 400800, "hub trip reaches the farm");
+        travel(player);
+        check(player.level() == nether && player.getX() >= 50100, "farm returns to its own hub portal");
+        List<PortalPair> older = ((PlayerLinkData) player).portallinked$getOlder();
+        CompoundTag saved = new CompoundTag();
+        player.saveWithoutId(saved);
+        ((PlayerLinkData) player).portallinked$setOlder(List.of());
+        player.load(saved);
+        check(!older.isEmpty() && older.equals(((PlayerLinkData) player).portallinked$getOlder()), "older crossings survive player NBT");
+        CompoundTag legacy = saved.copy();
+        legacy.remove(PortalPair.OLDER_KEY);
+        ServerPlayer upgraded = make("HubLegacy", UUID.randomUUID(), nether, 50100.5, 64, 0.5);
+        upgraded.load(legacy);
+        check(pair(player).equals(pair(upgraded)) && ((PlayerLinkData) upgraded).portallinked$getOlder().isEmpty(),
+                "player data written by earlier releases still loads");
+        relocate(player, nether, 50000.5, 64, 0.5);
+        travel(player);
+        check(player.level() == overworld && player.getX() >= 400032 && player.getX() < 400037,
+                "home is still remembered after another hub trip");
+        command("portallinked forget", player, true);
+        check(pair(player) == null && ((PlayerLinkData) player).portallinked$getOlder().isEmpty(), "forget clears every remembered crossing");
+        for (int x = 0; x < PortalPair.LIMIT + 5; x++) {
+            NativePortal home = new NativePortal("minecraft:overworld", 0, 64, 0, Direction.Axis.X, 2, 3);
+            PortalPair next = new PortalPair(home, new NativePortal("minecraft:the_nether", x * 10, 64, 0, Direction.Axis.X, 2, 3));
+            PlayerLinkData data = (PlayerLinkData) upgraded;
+            data.portallinked$setOlder(PortalPair.older(next, data.portallinked$getPair(), data.portallinked$getOlder()));
+            data.portallinked$setPair(next);
+        }
+        check(((PlayerLinkData) upgraded).portallinked$getOlder().size() == PortalPair.LIMIT - 1, "remembered crossings stay bounded");
+    }
+
     private void mechanics() throws Exception {
+        netherHub();
         blockedReturns();
         adjacentArrival(Direction.Axis.X);
         adjacentArrival(Direction.Axis.Z);

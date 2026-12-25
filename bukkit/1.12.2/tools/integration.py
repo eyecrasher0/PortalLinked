@@ -120,7 +120,7 @@ def main():
     cache = args.cache.resolve() / args.engine
     cache.mkdir(parents=True, exist_ok=True)
     launcher, server, minecraft = prepare_engine(java, args.engine, cache)
-    jar = MODULE / "build/libs/portallinked-bukkit-1.2.0+1.12.2.jar"
+    jar = MODULE / "build/libs/portallinked-bukkit-1.3.1+1.12.2.jar"
     if not jar.is_file():
         raise RuntimeError("Build first: ./gradlew build")
     development = server
@@ -132,7 +132,7 @@ def main():
     run_logged([str(javac), "-proc:none", "--release", "8", "-cp", os.pathsep.join(map(str, classpath)),
                 "-d", str(classes), str(MODULE / f"tools/{fixture}.java")],
                MODULE, work / "fixture-compile.log", timeout=180)
-    jar = MODULE / "build/libs/portallinked-bukkit-1.2.0+1.12.2.jar"
+    jar = MODULE / "build/libs/portallinked-bukkit-1.3.1+1.12.2.jar"
     if not jar.is_file():
         raise RuntimeError("Build first: ./gradlew build")
     digest = hashlib.sha256(jar.read_bytes()).hexdigest()

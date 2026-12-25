@@ -10,11 +10,15 @@ The complete queue and upstream platform availability are recorded in
 an official SDK or server exists; `planned` entries are not supported builds of
 PortalLinked. PortalLinked **1.3.0** is the current release for **26.3**, **26.4**
 and **26.4.1** on every platform available for them; Folia has no 26.4 server yet.
-Older Minecraft targets remain at **1.2.0**, which remembers only the latest
-portal pair. Published files and tags are retained.
+**1.3.1** is the current release for every older target and has the same
+16-pair memory. Published files and tags are retained.
 All 126 runtime artifacts of 1.2.0 completed local native verification across
 202 exact server configurations, including real player saves and process
-restarts. GitHub CI runs separately; publication does not imply a completed CI
+restarts. For 1.3.1, all 125 artifacts for the older targets passed the same local
+suites, with a Nether hub scenario added, on 198 exact server configurations.
+Spigot 1.21.11 and Forge 1.21 occasionally do not exit after the bulk test has
+passed; 1.2.0 behaves the same way there, so those runs were repeated. GitHub CI
+runs separately; publication does not imply a completed CI
 verdict. The queue distinguishes upstream availability from released adapters.
 
 Folia 26.2 build7, 26.1.2 build8 and 1.21.11 build14 have an upstream limitation: its native asynchronous Nether

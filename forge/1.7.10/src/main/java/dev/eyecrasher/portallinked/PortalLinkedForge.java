@@ -21,7 +21,7 @@ import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent;
 
-@Mod(modid = "portallinked", name = "PortalLinked", version = "1.2.0+1.7.10",
+@Mod(modid = "portallinked", name = "PortalLinked", version = "1.3.1+1.7.10",
         acceptedMinecraftVersions = "[1.7.10]", acceptableRemoteVersions = "*",
         dependencies = "required-after:Forge@[10.13.4.1614,)")
 public final class PortalLinkedForge {

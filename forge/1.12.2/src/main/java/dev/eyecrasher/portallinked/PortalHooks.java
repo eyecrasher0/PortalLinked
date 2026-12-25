@@ -65,7 +65,7 @@ public final class PortalHooks {
         NativePortal departure = NativePortal.at(player.getServerWorld(), accepted);
         String target = targetDimension == 0 ? "minecraft:overworld" : "minecraft:the_nether";
         if (settings.allows(departure) && !settings.excluded.contains(target))
-            PENDING.put(player.getUniqueID(), new Trip(player, departure, targetDimension, PortalPair.read(player), generation));
+            PENDING.put(player.getUniqueID(), new Trip(player, departure, targetDimension, PortalPair.returning(player, departure), generation));
     }
 
     public static void portalFinished(Entity entity) { PENDING.remove(entity.getUniqueID()); }

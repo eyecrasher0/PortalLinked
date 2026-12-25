@@ -141,6 +141,7 @@ public final class FoliaIntegration extends JavaPlugin implements Listener {
                 .thenCompose(v -> immediateLogout(false))
                 .thenCompose(v -> immediateLogout(true))
                 .thenCompose(v -> portalEffects())
+                .thenCompose(v -> netherHub())
                 .thenCompose(v -> frame(overworld, 832, 64, 0, Axis.X, 4, 5))
                 .thenCompose(v -> frame(overworld, 800, 64, 0, Axis.X, 2, 3))
                 .thenCompose(v -> frame(nether, 100, 64, 0, Axis.Z, 5, 6))
@@ -1021,6 +1022,25 @@ public final class FoliaIntegration extends JavaPlugin implements Listener {
                     if (error != null) foreignTeleport.completeExceptionally(error);
                     else foreignTeleport.complete(success);
                 });
+    }
+
+    private CompletableFuture<Void> netherHub() {
+        return frame(overworld, 400032, 64, 0, Axis.X, 4, 5)
+                .thenCompose(v -> frame(overworld, 400000, 64, 0, Axis.X, 2, 3))
+                .thenCompose(v -> frame(overworld, 400800, 64, 0, Axis.X, 2, 3))
+                .thenCompose(v -> frame(nether, 50000, 64, 0, Axis.X, 4, 5))
+                .thenCompose(v -> frame(nether, 50100, 64, 0, Axis.X, 2, 3))
+                .thenCompose(v -> bot("FoliaHub", UUID.randomUUID(), overworld, 400032.5, 64, 0.5))
+                .thenCompose(probe -> travel(probe, nether, true)
+                    .thenCompose(v -> relocate(probe, new Location(nether, 50100.5, 64, 0.5)))
+                    .thenCompose(v -> travel(probe, overworld, true))
+                    .thenCompose(v -> travel(probe, nether, true))
+                    .thenCompose(v -> relocate(probe, new Location(nether, 50000.5, 64, 0.5)))
+                    .thenCompose(v -> travel(probe, overworld, true))
+                    .thenCompose(v -> player(probe, () -> {
+                        check(probe.getX() >= 400032 && probe.getX() < 400037, "Folia still remembers home after another hub trip");
+                        return null;
+                    })));
     }
 
     private CompletableFuture<Void> travel(ServerPlayer player, World target, boolean requireLink) {

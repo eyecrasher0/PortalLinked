@@ -83,8 +83,8 @@ final class FoliaRoutes implements Listener {
         if (defaultTarget == null) return;
         if (source == null || !Portals.usable(source, from)) return;
         if (ongoing != null && ongoing.source.equals(source) && ongoing.settings == active && current(player, ongoing)) return;
-        PortalLinked link = plugin.readLink(player).orElse(null);
-        PortalRef remembered = link != null && link.arrival().equals(source) ? link.departure() : null;
+        PortalRef remembered = plugin.readLinks(player).stream().filter(link -> link.arrival().equals(source))
+                .map(PortalLinked::departure).findFirst().orElse(null);
         World rememberedWorld = remembered == null ? null : Bukkit.getWorld(remembered.world());
         World preferred = rememberedWorld != null && plugin.activePair(active, from, rememberedWorld) ? rememberedWorld : defaultTarget;
         PortalRef saved = remembered != null && remembered.world().equals(preferred.getUID()) ? remembered : null;

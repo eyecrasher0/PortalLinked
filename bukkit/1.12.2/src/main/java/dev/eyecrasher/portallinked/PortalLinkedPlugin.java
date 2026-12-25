@@ -5,11 +5,13 @@ package dev.eyecrasher.portallinked;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -75,8 +77,8 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTask(this, () -> pending.remove(id, crossing));
 
         World target = event.getTo().getWorld();
-        Optional<PortalRef> saved = readLink(event.getPlayer())
-                .flatMap(link -> link.returnPortal(source, target.getUID()));
+        Optional<PortalRef> saved = readLinks(event.getPlayer()).stream()
+                .map(link -> link.returnPortal(source, target.getUID())).filter(Optional::isPresent).map(Optional::get).findFirst();
         if (!saved.isPresent()) return;
         PortalRef destination = saved.get();
         if (!Portals.usable(destination, target) || !Portals.safeReturn(event.getPlayer(), source, destination, target)) {
@@ -122,10 +124,7 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
         Portals.touching(player).ifPresent(destination -> {
             if (!Portals.usable(crossing.source, event.getFrom())
                     || !Portals.usable(destination, player.getWorld())) return;
-            PortalLinked link = new PortalLinked(crossing.source, destination);
-            if (LegacyPlayerData.write(player, LinkCodec.encode(link)))
-                debug("Saved portal link for " + player.getName() + ".");
-            else debug("Native player tag storage is full for " + player.getName() + "; keeping their previous link.");
+            saveLink(player, crossing.source, destination);
         });
     }
 
@@ -156,6 +155,17 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("Usage: /portallinked <reload|status|forget> [online-player]");
         }
         return true;
+    }
+
+    @Override public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission("portallinked.admin")) return java.util.Collections.emptyList();
+        Stream<String> choices = args.length == 1 ? Stream.of("reload", "status", "forget")
+                : args.length == 2 && args[0].equalsIgnoreCase("forget") ? Bukkit.getOnlinePlayers().stream()
+                        .filter(player -> !(sender instanceof Player) || ((Player) sender).canSee(player)).map(Player::getName)
+                : Stream.empty();
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        return choices.filter(choice -> choice.toLowerCase(Locale.ROOT).startsWith(typed))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     private boolean loadSettings() {
@@ -199,9 +209,11 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
         return Portals.at(contact.block.getBlock());
     }
 
-    Optional<PortalLinked> readLink(Player player) {
-        byte[] bytes = LegacyPlayerData.read(player);
-        return LinkCodec.decode(bytes);
+    /** Newest first. The latest crossing keeps its 1.0 key and format, so upgrades and downgrades both read it. */
+    List<PortalLinked> readLinks(Player player) {
+        List<PortalLinked> older = LinkCodec.decodeAll(LegacyPlayerData.read(player, LegacyPlayerData.OLDER));
+        return LinkCodec.decode(LegacyPlayerData.read(player, LegacyPlayerData.LATEST))
+                .map(latest -> PortalLinked.remember(latest, older)).orElse(older);
     }
 
     boolean activePair(World from, World to) {
@@ -225,13 +237,20 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
     }
 
     void saveLink(Player player, PortalRef source, PortalRef destination) {
-        if (LegacyPlayerData.write(player, LinkCodec.encode(new PortalLinked(source, destination))))
-            debug("Saved portal link for " + player.getName() + ".");
-        else debug("Native player tag storage is full for " + player.getName() + "; keeping their previous link.");
+        List<PortalLinked> links = PortalLinked.remember(new PortalLinked(source, destination), readLinks(player));
+        if (!LegacyPlayerData.write(player, LegacyPlayerData.LATEST, LinkCodec.encode(links.get(0)))) {
+            debug("Native player tag storage is full for " + player.getName() + "; keeping their previous link.");
+            return;
+        }
+        if (links.size() == 1) LegacyPlayerData.clear(player, LegacyPlayerData.OLDER);
+        else if (!LegacyPlayerData.write(player, LegacyPlayerData.OLDER, LinkCodec.encodeAll(links.subList(1, links.size()))))
+            debug("Native player tag storage is full for " + player.getName() + "; only their latest link is kept.");
+        debug("Saved portal link for " + player.getName() + ".");
     }
 
     void forget(Player player) {
-        LegacyPlayerData.clear(player);
+        LegacyPlayerData.clear(player, LegacyPlayerData.LATEST);
+        LegacyPlayerData.clear(player, LegacyPlayerData.OLDER);
         contacts.remove(player.getUniqueId()); pending.remove(player.getUniqueId());
     }
 

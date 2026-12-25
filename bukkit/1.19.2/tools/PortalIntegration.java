@@ -64,7 +64,7 @@ public final class PortalIntegration extends JavaPlugin implements Listener {
     private final List<String> passed = new ArrayList<>();
     private final List<ServerPlayer> bots = new ArrayList<>();
     private final Map<UUID, List<String>> messages = new HashMap<>();
-    private final NamespacedKey key = new NamespacedKey("portallinked", "last_crossing");
+    private final NamespacedKey key = new NamespacedKey("portallinked", "last_crossing"), olderKey = new NamespacedKey("portallinked", "older_crossings");
     private World overworld, nether;
     private MinecraftServer server;
     private Class<?> portals;
@@ -94,6 +94,7 @@ public final class PortalIntegration extends JavaPlugin implements Listener {
             portals = Class.forName("dev.eyecrasher.portallinked.Portals", true, subject.getClass().getClassLoader());
             if (System.getProperty("portallinked.scenario", "").equals("blocked-return")) blockedReturns();
             else if (System.getProperty("portallinked.scenario", "").equals("swept-contact")) sweptContacts();
+            else if (System.getProperty("portallinked.scenario", "").equals("nether-hub")) netherHub();
             else if (System.getProperty("portallinked.scenario", "").equals("departure-contact")) {
                 departureContacts();
                 adjacentArrival(Axis.X);
@@ -127,7 +128,47 @@ public final class PortalIntegration extends JavaPlugin implements Listener {
         }
     }
 
+    private void netherHub() throws Exception {
+        frame(overworld, 400032, 64, 0, Axis.X, 4, 5);
+        frame(overworld, 400000, 64, 0, Axis.X, 2, 3);
+        frame(overworld, 400800, 64, 0, Axis.X, 2, 3);
+        frame(nether, 50000, 64, 0, Axis.X, 4, 5);
+        frame(nether, 50100, 64, 0, Axis.X, 2, 3);
+        ServerPlayer control = bot("HubControl", UUID.randomUUID(), nether, 50000.5, 64, 0.5);
+        travel(control);
+        check(control.getX() >= 400000 && control.getX() < 400003, "hub control without a journey reaches the neighbor");
+        ServerPlayer player = bot("HubProbe", UUID.randomUUID(), overworld, 400032.5, 64, 0.5);
+        travel(player);
+        relocate(player, nether, 50100.5, 64, 0.5);
+        travel(player);
+        check(player.getBukkitEntity().getWorld().equals(overworld) && player.getX() >= 400800, "hub trip reaches the farm");
+        travel(player);
+        check(player.getBukkitEntity().getWorld().equals(nether) && player.getX() >= 50100, "farm returns to its own hub portal");
+        player.getBukkitEntity().saveData();
+        player.getBukkitEntity().getPersistentDataContainer().remove(olderKey);
+        player.getBukkitEntity().loadData();
+        check(player.getBukkitEntity().getPersistentDataContainer().has(olderKey, PersistentDataType.BYTE_ARRAY),
+                "older crossings are stored in actual player data");
+        relocate(player, nether, 50000.5, 64, 0.5);
+        travel(player);
+        check(player.getBukkitEntity().getWorld().equals(overworld) && player.getX() >= 400032 && player.getX() < 400037,
+                "home is still remembered after another hub trip");
+        Player operator = player.getBukkitEntity();
+        check(subject.onTabComplete(operator, subject.getCommand("portallinked"), "portallinked", new String[] {"r"}).isEmpty(),
+                "ordinary player gets no admin completions");
+        operator.setOp(true);
+        try {
+            check(subject.onTabComplete(operator, subject.getCommand("portallinked"), "portallinked", new String[] {"r"}).equals(java.util.Arrays.asList("reload"))
+                    && subject.onTabComplete(operator, subject.getCommand("portallinked"), "portallinked", new String[] {"forget", "hubp"}).equals(java.util.Arrays.asList("HubProbe")),
+                    "admin completions offer actions and online players");
+            Bukkit.dispatchCommand(operator, "portallinked forget");
+        } finally { operator.setOp(false); }
+        check(data(player) == null && !operator.getPersistentDataContainer().has(olderKey, PersistentDataType.BYTE_ARRAY),
+                "forget clears every remembered crossing");
+    }
+
     private void mechanics() throws Exception {
+        netherHub();
         sweptContacts();
         blockedReturns();
         departureContacts();

@@ -102,7 +102,7 @@ def prepare_engine(java, engine, cache):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", choices=SERVERS, default="paper")
-    parser.add_argument("--scenario", choices=["native-policy", "pending-contact", "blocked-return", "teleport-lock", "source-exit", "departure-contact", "swept-contact"])
+    parser.add_argument("--scenario", choices=["native-policy", "pending-contact", "blocked-return", "teleport-lock", "source-exit", "departure-contact", "swept-contact", "nether-hub"])
     parser.add_argument("--accept-eula", action="store_true",
                         help="accept https://www.minecraft.net/eula for disposable test servers")
     parser.add_argument("--cache", type=Path, default=MODULE / "build/integration-cache")
@@ -121,7 +121,7 @@ def main():
     cache = args.cache.resolve() / args.engine
     cache.mkdir(parents=True, exist_ok=True)
     launcher, server, minecraft = prepare_engine(java, args.engine, cache)
-    jar = MODULE / "build/libs/portallinked-bukkit-1.2.0+1.21.4.jar"
+    jar = MODULE / "build/libs/portallinked-bukkit-1.3.1+1.21.4.jar"
     if not jar.is_file():
         raise RuntimeError("Build first: ./gradlew build")
     development = server
@@ -138,7 +138,7 @@ def main():
     run_logged([str(javac), "--release", "21", "-cp", os.pathsep.join(map(str, classpath)),
                 "-d", str(classes), str(MODULE / f"tools/{fixture}.java")],
                MODULE, work / "fixture-compile.log", timeout=90)
-    jar = MODULE / "build/libs/portallinked-bukkit-1.2.0+1.21.4.jar"
+    jar = MODULE / "build/libs/portallinked-bukkit-1.3.1+1.21.4.jar"
     if not jar.is_file():
         raise RuntimeError("Build first: ./gradlew build")
     digest = hashlib.sha256(jar.read_bytes()).hexdigest()

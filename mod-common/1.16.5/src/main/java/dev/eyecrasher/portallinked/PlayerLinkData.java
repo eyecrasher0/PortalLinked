@@ -2,12 +2,16 @@
 // Copyright (C) 2026 EyeCrasher
 package dev.eyecrasher.portallinked;
 
+import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.portal.PortalInfo;
 
 public interface PlayerLinkData {
     PortalPair portallinked$getPair();
     void portallinked$setPair(PortalPair pair);
+    /** Earlier crossings, newest first, without the latest pair. */
+    List<PortalPair> portallinked$getOlder();
+    void portallinked$setOlder(List<PortalPair> pairs);
     PendingTrip portallinked$getPending();
     void portallinked$setPending(PendingTrip trip);
     PendingTrip portallinked$getActive();

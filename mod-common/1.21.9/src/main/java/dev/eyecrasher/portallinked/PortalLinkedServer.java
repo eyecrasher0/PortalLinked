@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -57,8 +59,9 @@ public final class PortalLinkedServer {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("reload").executes(context -> {
                     boolean success = reload();
-                    context.getSource().sendSuccess(() -> Component.literal(success ? "PortalLinked configuration reloaded."
-                            : "PortalLinked configuration could not be reloaded. Previous settings are unchanged; check the server log."), false);
+                    if (success) context.getSource().sendSuccess(() -> Component.literal("PortalLinked configuration reloaded."), false);
+                    else context.getSource().sendFailure(Component.literal(
+                            "PortalLinked configuration could not be reloaded. Previous settings are unchanged; check the server log."));
                     return success ? 1 : 0;
                 }))
                 .then(Commands.literal("status").executes(context -> {
@@ -128,10 +131,11 @@ public final class PortalLinkedServer {
     public static NativePortal rememberedReturn(ServerPlayer player, ServerLevel target) {
         PlayerLinkData data = (PlayerLinkData) player;
         var pending = data.portallinked$getPending();
-        PortalPair pair = data.portallinked$getPair();
-        if (pending == null || pair == null || pending.generation() != generation
+        if (pending == null || pending.generation() != generation
                 || !activePair(pending.sourceLevel(), target)) return null;
-        NativePortal destination = pair.returnPortal(pending.departure(), target.dimension().location().toString()).orElse(null);
+        String targetWorld = target.dimension().location().toString();
+        NativePortal destination = Stream.concat(Stream.ofNullable(data.portallinked$getPair()), data.portallinked$getOlder().stream())
+                .flatMap(pair -> pair.returnPortal(pending.departure(), targetWorld).stream()).findFirst().orElse(null);
         if (destination != null && destination.usable(target)) {
             debug("Returning " + player.getScoreboardName() + " to their saved portal.");
             return destination;
@@ -155,7 +159,9 @@ public final class PortalLinkedServer {
                 || trip.transition().newLevel() != player.level() || !activePair(trip.sourceLevel(), player.level())
                 || !trip.departure().usable(trip.sourceLevel())) return;
         NativePortal.touching(player).filter(destination -> destination.usable(player.level())).ifPresent(destination -> {
-            data.portallinked$setPair(new PortalPair(trip.departure(), destination));
+            PortalPair latest = new PortalPair(trip.departure(), destination);
+            data.portallinked$setOlder(PortalPair.older(latest, data.portallinked$getPair(), data.portallinked$getOlder()));
+            data.portallinked$setPair(latest);
             debug("Saved portal link for " + player.getScoreboardName() + ".");
         });
     }
@@ -169,7 +175,7 @@ public final class PortalLinkedServer {
 
     private static void forget(ServerPlayer player) {
         PlayerLinkData data = (PlayerLinkData) player;
-        data.portallinked$setPair(null); data.portallinked$setPending(null); data.portallinked$setActive(null);
+        data.portallinked$setPair(null); data.portallinked$setOlder(List.of()); data.portallinked$setPending(null); data.portallinked$setActive(null);
     }
 
     private static void debug(String message) { if (settings.debug) LOG.info(message); }

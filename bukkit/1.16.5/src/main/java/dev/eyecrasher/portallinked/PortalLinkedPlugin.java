@@ -5,11 +5,13 @@ package dev.eyecrasher.portallinked;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -30,17 +32,19 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
     private final Map<UUID, Contact> contacts = new ConcurrentHashMap<>();
     private final Map<UUID, Crossing> pending = new ConcurrentHashMap<>();
-    private NamespacedKey linkKey;
+    private NamespacedKey linkKey, olderKey;
     private volatile Settings settings = new Settings(false, java.util.Collections.emptySet(), false, 0);
 
     @Override public void onEnable() {
         linkKey = new NamespacedKey(this, "last_crossing");
+        olderKey = new NamespacedKey(this, "older_crossings");
         saveDefaultConfig();
         if (!loadSettings()) getLogger().warning("Portal linking remains disabled until the configuration is fixed and reloaded.");
         getServer().getPluginManager().registerEvents(this, this);
@@ -79,8 +83,8 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTask(this, () -> pending.remove(id, crossing));
 
         World target = event.getTo().getWorld();
-        Optional<PortalRef> saved = readLink(event.getPlayer())
-                .flatMap(link -> link.returnPortal(source, target.getUID()));
+        Optional<PortalRef> saved = readLinks(event.getPlayer()).stream()
+                .map(link -> link.returnPortal(source, target.getUID())).filter(Optional::isPresent).map(Optional::get).findFirst();
         if (!saved.isPresent()) return;
         PortalRef destination = saved.get();
         if (!Portals.usable(destination, target) || !Portals.safeReturn(event.getPlayer(), source, destination, target)) {
@@ -127,9 +131,7 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
         Portals.touching(player).ifPresent(destination -> {
             if (!Portals.usable(crossing.source, event.getFrom())
                     || !Portals.usable(destination, player.getWorld())) return;
-            PortalLinked link = new PortalLinked(crossing.source, destination);
-            player.getPersistentDataContainer().set(linkKey, PersistentDataType.BYTE_ARRAY, LinkCodec.encode(link));
-            debug("Saved portal link for " + player.getName() + ".");
+            saveLink(player, crossing.source, destination);
         });
     }
 
@@ -160,6 +162,17 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
             sender.sendMessage("Usage: /portallinked <reload|status|forget> [online-player]");
         }
         return true;
+    }
+
+    @Override public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission("portallinked.admin")) return java.util.Collections.emptyList();
+        Stream<String> choices = args.length == 1 ? Stream.of("reload", "status", "forget")
+                : args.length == 2 && args[0].equalsIgnoreCase("forget") ? Bukkit.getOnlinePlayers().stream()
+                        .filter(player -> !(sender instanceof Player) || ((Player) sender).canSee(player)).map(Player::getName)
+                : Stream.empty();
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        return choices.filter(choice -> choice.toLowerCase(Locale.ROOT).startsWith(typed))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     private boolean loadSettings() {
@@ -203,11 +216,13 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
         return Portals.at(contact.block.getBlock());
     }
 
-    Optional<PortalLinked> readLink(Player player) {
+    /** Newest first. The latest crossing keeps its 1.0 key and format, so upgrades and downgrades both read it. */
+    List<PortalLinked> readLinks(Player player) {
         byte[] bytes = player.getPersistentDataContainer().get(linkKey, PersistentDataType.BYTE_ARRAY);
         Optional<PortalLinked> link = LinkCodec.decode(bytes);
         if (bytes != null && !link.isPresent()) player.getPersistentDataContainer().remove(linkKey);
-        return link;
+        List<PortalLinked> older = LinkCodec.decodeAll(player.getPersistentDataContainer().get(olderKey, PersistentDataType.BYTE_ARRAY));
+        return link.map(latest -> PortalLinked.remember(latest, older)).orElse(older);
     }
 
     boolean activePair(World from, World to) {
@@ -231,13 +246,17 @@ public final class PortalLinkedPlugin extends JavaPlugin implements Listener {
     }
 
     void saveLink(Player player, PortalRef source, PortalRef destination) {
-        player.getPersistentDataContainer().set(linkKey, PersistentDataType.BYTE_ARRAY,
-                LinkCodec.encode(new PortalLinked(source, destination)));
+        List<PortalLinked> links = PortalLinked.remember(new PortalLinked(source, destination), readLinks(player));
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        data.set(linkKey, PersistentDataType.BYTE_ARRAY, LinkCodec.encode(links.get(0)));
+        if (links.size() == 1) data.remove(olderKey);
+        else data.set(olderKey, PersistentDataType.BYTE_ARRAY, LinkCodec.encodeAll(links.subList(1, links.size())));
         debug("Saved portal link for " + player.getName() + ".");
     }
 
     void forget(Player player) {
         player.getPersistentDataContainer().remove(linkKey);
+        player.getPersistentDataContainer().remove(olderKey);
         contacts.remove(player.getUniqueId()); pending.remove(player.getUniqueId());
     }
 

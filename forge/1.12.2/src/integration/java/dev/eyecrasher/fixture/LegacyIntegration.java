@@ -82,7 +82,46 @@ public final class LegacyIntegration {
         server.initiateShutdown();
     }
 
+    private void netherHub() throws Exception {
+        frame(overworld,400032,64,0,EnumFacing.Axis.X,4,5);
+        frame(overworld,400000,64,0,EnumFacing.Axis.X,2,3);
+        frame(overworld,400800,64,0,EnumFacing.Axis.X,2,3);
+        frame(nether,50000,64,0,EnumFacing.Axis.X,4,5);
+        frame(nether,50100,64,0,EnumFacing.Axis.X,2,3);
+        Bot control=bot("HubControl",UUID.randomUUID(),nether,50000.5,64,.5);
+        travel(control);
+        check(control.dimension==0 && control.posX<400010, "hub control without a journey reaches the neighbor");
+        Bot player=bot("HubProbe",UUID.randomUUID(),overworld,400032.5,64,.5);
+        travel(player);
+        player.setLocationAndAngles(50100.5,64,.5,0,0);
+        travel(player);
+        check(player.dimension==0 && player.posX>400790, "hub trip reaches the farm");
+        travel(player);
+        check(player.dimension==-1 && player.posX>50090, "farm returns to its own hub portal");
+        List<NativePortal> arrivals=new ArrayList<>();
+        for(PortalPair pair:PortalPair.older(player))arrivals.add(pair.arrival);
+        Bot loaded=bot("HubLoaded",UUID.randomUUID(),nether,50100.5,64,.5);
+        NBTTagCompound serialized=new NBTTagCompound();player.writeToNBT(serialized);loaded.readFromNBT(serialized);
+        List<NativePortal> stored=new ArrayList<>();
+        for(PortalPair pair:PortalPair.older(loaded))stored.add(pair.arrival);
+        check(!arrivals.isEmpty() && arrivals.equals(stored), "older crossings survive player NBT");
+        Bot copied=bot("HubCopied",UUID.randomUUID(),nether,50100.5,64,.5);
+        PortalPair.copy(player,copied);
+        check(PortalPair.older(copied).size()==arrivals.size() && PortalPair.stored(player).equals(PortalPair.stored(copied)),
+                "respawn data copy keeps older crossings");
+        player.setLocationAndAngles(50000.5,64,.5,0,0);
+        travel(player);
+        check(player.dimension==0 && player.posX>400030 && player.posX<400040, "home is still remembered after another hub trip");
+        NativePortal home=new NativePortal("minecraft:overworld",0,64,0,EnumFacing.Axis.X,2,3);
+        for(int x=0;x<PortalPair.LIMIT+5;x++)
+            PortalPair.save(copied,new PortalPair(home,new NativePortal("minecraft:the_nether",x*10,64,0,EnumFacing.Axis.X,2,3)));
+        check(PortalPair.older(copied).size()==PortalPair.LIMIT-1, "remembered crossings stay bounded");
+        PortalPair.save(copied,null);
+        check(PortalPair.read(copied)==null && PortalPair.older(copied).isEmpty(), "forget clears every remembered crossing");
+    }
+
     private void mechanics() throws Exception {
+        netherHub();
         frame(overworld,832,64,0,EnumFacing.Axis.X,4,5);
         frame(overworld,800,64,0,EnumFacing.Axis.X,2,3);
         frame(overworld,864,64,0,EnumFacing.Axis.X,3,4);

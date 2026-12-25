@@ -3,6 +3,9 @@
 package dev.eyecrasher.portallinked;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import dev.eyecrasher.portallinked.PortalRef.Axis;
@@ -31,6 +34,21 @@ final class LinkCodec {
         } catch (IllegalArgumentException ex) {
             return Optional.empty();
         }
+    }
+
+    /** Older crossings are consecutive single payloads, so each entry stays independently versioned. */
+    static byte[] encodeAll(List<PortalLinked> links) {
+        ByteBuffer out = ByteBuffer.allocate(SIZE * links.size());
+        links.forEach(link -> out.put(encode(link)));
+        return out.array();
+    }
+
+    static List<PortalLinked> decodeAll(byte[] bytes) {
+        List<PortalLinked> links = new ArrayList<>();
+        if (bytes == null || bytes.length % SIZE != 0) return links;
+        for (int at = 0; at < bytes.length && links.size() < PortalLinked.LIMIT; at += SIZE)
+            decode(Arrays.copyOfRange(bytes, at, at + SIZE)).ifPresent(links::add);
+        return links;
     }
 
     private static void write(ByteBuffer out, PortalRef portal) {

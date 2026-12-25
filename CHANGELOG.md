@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1 — Nether hub fix for older Minecraft versions
+
+- Brings the 1.3.0 changes to every supported Minecraft version from 1.7.10
+  through 26.2. Each player now keeps their 16 most recent portal pairs, so
+  using another hub portal no longer loses the way home.
+- Links saved by earlier releases on the same platform still load.
+- `/portallinked forget` clears all remembered pairs of the selected player.
+- Adds tab completion for the plugin command. Mods for 1.16.5 and newer report a
+  failed configuration reload as a command error.
+- Bukkit 1.12.2 keeps the older pairs in a second owned scoreboard tag.
+- Minecraft 26.3, 26.4 and 26.4.1 already have these changes in 1.3.0.
+
 ## 1.3.0 — Minecraft 26.4 and 26.4.1
 
 - Adds Minecraft 26.4 and 26.4.1 builds for Paper, Spigot, Purpur, Fabric,

@@ -13,7 +13,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
@@ -60,8 +64,9 @@ public final class PortalLinkedServer {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("reload").executes(context -> {
                     boolean success = reload();
-                    context.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent(success ? "PortalLinked configuration reloaded."
-                            : "PortalLinked configuration could not be reloaded. Previous settings are unchanged; check the server log."), false);
+                    if (success) context.getSource().sendSuccess(new net.minecraft.network.chat.TextComponent("PortalLinked configuration reloaded."), false);
+                    else context.getSource().sendFailure(new net.minecraft.network.chat.TextComponent(
+                            "PortalLinked configuration could not be reloaded. Previous settings are unchanged; check the server log."));
                     return success ? 1 : 0;
                 }))
                 .then(Commands.literal("status").executes(context -> {
@@ -133,10 +138,13 @@ public final class PortalLinkedServer {
     public static PortalInfo rememberedReturn(ServerPlayer player, ServerLevel target) {
         PlayerLinkData data = (PlayerLinkData) player;
         PlayerLinkData.PendingTrip active = data.portallinked$getActive();
-        PortalPair pair = data.portallinked$getPair();
-        if (active == null || pair == null || active.generation() != generation
+        if (active == null || active.generation() != generation
                 || active.targetLevel() != target || !activePair(active.sourceLevel(), target)) return null;
-        NativePortal destination = pair.returnPortal(active.departure(), target.dimension().location().toString()).orElse(null);
+        String targetWorld = target.dimension().location().toString();
+        List<PortalPair> pairs = new ArrayList<>(data.portallinked$getOlder());
+        if (data.portallinked$getPair() != null) pairs.add(0, data.portallinked$getPair());
+        NativePortal destination = pairs.stream().map(pair -> pair.returnPortal(active.departure(), targetWorld))
+                .filter(Optional::isPresent).map(Optional::get).findFirst().orElse(null);
         if (destination == null) return null;
         if (!destination.usable(target)) {
             debug("Saved return unavailable for " + player.getScoreboardName() + "; using vanilla lookup.");
@@ -170,7 +178,9 @@ public final class PortalLinkedServer {
                 || trip.targetLevel() != player.getLevel() || !activePair(trip.sourceLevel(), player.getLevel())
                 || !trip.departure().usable(trip.sourceLevel())) return;
         NativePortal.touching(player).filter(destination -> destination.usable(player.getLevel())).ifPresent(destination -> {
-            data.portallinked$setPair(new PortalPair(trip.departure(), destination));
+            PortalPair latest = new PortalPair(trip.departure(), destination);
+            data.portallinked$setOlder(PortalPair.older(latest, data.portallinked$getPair(), data.portallinked$getOlder()));
+            data.portallinked$setPair(latest);
             debug("Saved portal link for " + player.getScoreboardName() + ".");
         });
     }
@@ -184,7 +194,7 @@ public final class PortalLinkedServer {
 
     private static void forget(ServerPlayer player) {
         PlayerLinkData data = (PlayerLinkData) player;
-        data.portallinked$setPair(null); data.portallinked$setPending(null); data.portallinked$setActive(null);
+        data.portallinked$setPair(null); data.portallinked$setOlder(Collections.emptyList()); data.portallinked$setPending(null); data.portallinked$setActive(null);
     }
 
     private static void debug(String message) { if (settings.debug) LOG.info(message); }

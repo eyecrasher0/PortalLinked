@@ -82,7 +82,7 @@ public final class PortalHooks {
         if(contact==null || age<0 || age>1 || !contact.portal.usable(player.getServerForPlayer()))return;
         String target=targetDimension==0?"minecraft:overworld":"minecraft:the_nether";
         if(settings.allows(contact.portal) && !settings.excluded.contains(target))
-            PENDING.put(player.getUniqueID(),new Trip(player,contact.portal,targetDimension,PortalPair.read(player),generation));
+            PENDING.put(player.getUniqueID(),new Trip(player,contact.portal,targetDimension,PortalPair.returning(player,contact.portal),generation));
     }
     static void expireContacts() {
         int tick=MinecraftServer.getServer().getTickCounter();
